@@ -1,0 +1,24 @@
+# Keep one list per topic. Append an entry for each confirmed, substantive change.
+# The record command can fill in id and date if omitted.
+- id: C001
+  date: '2026-01-12'
+  title: Let users switch back to the system theme
+  owner: frontend
+  reason: Users cannot restore the default after choosing a fixed theme. # Optional
+  changes:
+    - scope: requirement
+      target: F001
+      before: Users can choose only light or dark mode.
+      after: Users can also follow the system theme. The choice persists across sign-ins.
+    - scope: task
+      target: T001
+      before: Save and retrieve a fixed theme preference.
+      after: Also allow users to clear the fixed preference.
+    - scope: task
+      target: T002
+      before: The settings page offers Light and Dark.
+      after: Add a Follow system option that takes effect immediately.
+    - scope: acceptance
+      target: F001/AC3
+      before: None
+      after: The page still follows the system theme after the user signs in again.

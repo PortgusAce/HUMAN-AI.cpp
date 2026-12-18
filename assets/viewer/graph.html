@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Task graph</title>
+<style>
+*{box-sizing:border-box}body{--ink:#202536;--sub:#687185;--line:#e0e3ec;--accent:#5946ce;color:var(--ink);background:#fff;margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{background:white;border:0;padding:0}button:hover{color:var(--accent)}:focus-visible{outline:3px solid #9984ff;outline-offset:2px}
+header,.controls,.row,.brand,.stat,.legend,.tools{display:flex;align-items:center;gap:12px}
+header,.controls{padding:0 24px;flex:none;border-bottom:1px solid var(--line)}
+header{height:72px;justify-content:space-between}.brand{font-size:16px;font-weight:700;letter-spacing:.02em;flex:none}.mark{background:var(--accent);border-radius:11px;padding:7px;color:white}
+h1{font-size:17px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header .row{min-width:0;gap:18px}.brand:after{content:"";height:20px;width:1px;background:var(--line);margin-left:6px}
+.stat{font-size:13px;color:var(--sub);white-space:nowrap}.stat b{font:600 14px ui-monospace,Consolas,monospace;color:var(--ink)}.track{width:108px;height:6px;background:#ecebf7;border-radius:9px;overflow:hidden}#progress{background:#7462df;height:100%}
+.controls{height:60px;gap:10px;overflow:auto;scrollbar-width:thin}.controls>*{flex:none}.search,select{display:flex;align-items:center;border:1px solid var(--line);height:34px;padding:0 10px;border-radius:8px;background:white;gap:7px;font-size:13px}.search{color:var(--sub)}.search:focus-within{border-color:var(--accent)}input{width:182px;border:0;outline:none!important;color:var(--ink)}select{max-width:185px}.spacer{flex:1}.muted,#count{color:var(--sub);font-size:13px}#reset{color:var(--accent);font-size:13px;padding:5px}
+main{position:relative;min-height:0;flex:1;display:flex;overflow:hidden}.stage{flex:1;min-width:0;position:relative;background:#f7f8fc}
+#view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;background-image:radial-gradient(#d9ddea 1px,transparent 1px);background-size:20px 20px;user-select:none}#view:active{cursor:grabbing}#scene{transform-origin:0 0;position:absolute;left:0;top:0;width:1px;height:1px}
+#lines{overflow:visible;position:absolute;inset:0;pointer-events:none}
+.node{position:absolute;text-align:left;border:1.4px solid #d3d9e6;box-shadow:0 3px 7px #2d3a5c0b,0 1px 2px #28204a08;border-radius:14px;padding:14px 15px;background:white;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between}
+.node:hover,.node.active{border-color:var(--accent);box-shadow:0 0 0 3px #6553cf21,0 4px 14px #412c8f16}
+.node.active{outline:1px solid var(--accent)}.node .row{justify-content:space-between;gap:6px}.code{font:600 13px/1.4 Consolas,monospace;color:var(--sub);letter-spacing:.04em}.feature{font:13px Consolas,monospace;color:var(--sub)}
+.name{font-size:16px;line-height:1.4;font-weight:650;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.role{color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.role:before{content:"";display:inline-block;border-radius:50%;width:7px;height:7px;background:#a3aabc;margin-right:7px;vertical-align:2px}
+.badge{font-size:12px;line-height:22px;padding:0 8px;border-radius:6px;background:var(--bg);color:var(--fg);white-space:nowrap;font-weight:600}.badge:before{content:"";display:inline-block;vertical-align:2px;height:6px;width:6px;margin-right:6px;border-radius:50%;background:currentColor}
+.tools,.legend{position:absolute;bottom:19px;background:#fffffffa;box-shadow:0 2px 6px #1723470a;border:1px solid var(--line);border-radius:10px;min-height:39px}
+.legend{left:18px;padding:0 13px;font-size:12px;color:var(--sub);gap:16px}.legend span{display:flex;align-items:center;gap:6px}
+i{display:inline-block;width:23px;position:relative;border-top:2px solid #777e98}i.seq{border-top:2px dashed #8870d7}i.rel{border-top:2px dotted #7d92a4}i:not(.rel):after{content:"";position:absolute;right:-1px;top:-4px;border:3px solid transparent;border-left:5px solid #777e98;border-right:0}i.seq:after{border-left-color:#8870d7}
+.tools{right:18px;gap:0;padding:2px}.tools button{font-size:18px;border-radius:7px;height:32px;min-width:33px;display:grid;place-items:center}.tools button:hover{background:#f1edff}.tools #percent{font:13px Consolas,monospace;min-width:48px}.tools #fit{margin-left:3px;border-left:1px solid var(--line);border-radius:0 7px 7px 0}
+#empty{position:absolute;inset:42% 0 auto;text-align:center;pointer-events:none;color:var(--sub)}
+aside{background:white;border-left:1px solid var(--line);width:clamp(288px,24vw,360px);overflow:auto;overflow-wrap:anywhere;padding:22px 23px;scrollbar-width:thin;z-index:2}aside h2{font-size:20px;line-height:1.45;margin:12px 0}aside h3{font-size:13px;margin:22px 0 7px}aside p{color:#51596d;line-height:1.7;margin:0;white-space:pre-wrap}#close{margin-left:auto;color:var(--sub);font-size:21px;line-height:24px;width:26px}
+dl{display:grid;grid-template-columns:6em auto;row-gap:9px;font-size:13px;padding:16px 0;margin:16px 0;border-block:1px solid var(--line)}dt{color:var(--sub)}dd{margin:0}.link{display:flex;text-align:left;gap:9px;align-items:baseline;width:100%;padding:7px 0;font-size:13px}.link .code{font-size:12px;color:var(--accent)}.link:hover{text-decoration:underline}
+#detail{padding-bottom:16px}.hint{font-size:13px;color:var(--sub);padding-top:12px}.warn{background:#fff4df;color:#8a5108;border-radius:8px;font-size:13px;padding:10px;margin:14px 0}
+[hidden]{display:none!important}
+@media(max-width:960px){aside{position:absolute;right:0;inset-block:0;box-shadow:-4px 0 20px #232b490f}header,.controls{padding:0 14px}.stat .track{display:none}}
+@media(max-width:640px){header{height:58px}.controls{height:50px;gap:7px}.brand{font-size:0;gap:0}.brand:after{display:none}header .row{gap:9px}.stat{font-size:12px;gap:5px}.mark{width:31px;height:31px}.legend{left:10px;bottom:60px;min-height:28px;gap:12px;padding:0 9px}.tools{bottom:12px;right:10px}.search input{width:120px}h1{font-size:15px}aside{inset:auto 0 0;width:100%;max-height:55%;padding:14px 18px;border-top:1px solid var(--line);border-radius:16px 16px 0 0}#close{width:36px}aside h2{font-size:18px}.controls{scrollbar-width:none}}
+@media(max-width:640px){
+  .node{padding:10px 8px;border-radius:10px}.name{font-size:15px;text-wrap:balance}
+  .node .row{gap:2px}.badge{padding:0 5px}
+  .controls{flex-wrap:wrap;height:auto;gap:6px;padding-block:8px}
+  .controls .spacer,#count{display:none}.controls select{font-size:12px;max-width:31%;height:30px;padding:0 5px}
+  .search{flex:1 1 45%;height:30px}.search input{width:100%;min-width:0}
+}
+#mode{font-size:12px;font-weight:500;color:var(--sub);white-space:nowrap}
+#groups{display:flex;gap:8px;align-items:center;flex:none;overflow:auto;padding:7px 24px;background:#fbfbfe;border-bottom:1px solid var(--line);scrollbar-width:thin}
+#groups button{white-space:nowrap;border:1px solid var(--line);padding:4px 10px;border-radius:7px;font-size:12px}
+#groups button:hover,#groups [aria-expanded="false"]{background:#f0edff;border-color:#c8befb;color:var(--accent)}
+#groups .all{border:0;color:var(--accent);font-weight:600;background:transparent;padding-left:0}
+.group{background:linear-gradient(130deg,#fff,#f3f0ff);border-color:#bfb6ec;box-shadow:0 3px #ece7ff,0 5px #d3ceea}
+.group .code,.toggle{color:var(--accent)}.toggle{font-weight:600;font-size:13px}
+.progress{display:block;background:#e4def9;height:6px;border-radius:5px;overflow:hidden}
+.progress span{display:block;background:#7863df;height:100%}
+.group small{font-size:13px;color:#514a72}.group .name{font-size:15px}
+@media(max-width:640px){#groups{padding:6px 14px}#mode{display:none}.group small{font-size:12px}}
+</style>
+</head><body>
+<header><div class="row"><div class="brand"><svg class="mark" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8v8m0-4c6 0 12 2 12-4"/><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/></svg>Task graph</div><h1 id="heading"></h1></div>
+<div class="stat"><span id="mode"></span>Accepted <b id="done"></b><div class="track"><div id="progress"></div></div></div></header>
+<div class="controls">
+<label class="search"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="q" placeholder="Find task or ID" aria-label="Find task or ID"></label>
+<select id="status" aria-label="Status"><option value="">Status</option></select>
+<select id="owner" aria-label="Role"><option value="">Role</option></select>
+<select id="feature" aria-label="Feature"><option value="">Feature</option></select>
+<select id="milestone" aria-label="Milestone"><option value="">Milestone</option></select>
+<button id="reset">Reset</button><div class="spacer"></div><span id="count" aria-live="polite"></span>
+</div>
+<nav id="groups" aria-label="Collapse or expand tasks by feature"></nav>
+<main><div class="stage">
+<div id="view"><div id="scene"><svg id="lines" width="1" height="1"></svg></div></div>
+<div id="empty" hidden></div>
+<div class="legend"><span><i></i>Required first</span><span><i class="seq"></i>Order</span><span><i class="rel"></i>Related</span></div>
+<div class="tools"><button id="minus" title="Zoom out">−</button><button id="percent" title="Actual size">100%</button><button id="plus" title="Zoom in">+</button><button id="fit" title="Fit to view"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/></svg></button></div>
+</div>
+<aside hidden><div class="row"><span class="code" id="id"></span><span id="tag"></span><button id="close" aria-label="Close details">×</button></div><section id="detail"></section></aside>
+</main>
+<script id="payload" type="application/json">__TASK_GRAPH__</script>
+<script>
+'use strict';
+/* Adapted from Archify 3.3.5 renderers/shared/geometry.mjs. Module exports removed;
+only the three functions for rounded polylines are included. NOTICE and license follow.
+
+Archify
+Copyright (c) 2026 tt-a1i (Archify)
+Copyright (c) 2025 Cocoon AI
+
+Archify is distributed under the Apache License, Version 2.0 (LICENSE),
+except where a file, package manifest, or third-party notice specifies otherwise.
+The separately versioned DeepSeek Harness adapter remains MIT; its bundled
+Skill retains the license of the immutable source selected in release.json.
+
+Code and contributions received under the MIT License through pre-transition
+commit 82c7e0f089a02a4d514714adf37dc2061682da5f remain available under their
+original terms. Previously published releases keep their existing licenses. The complete historical MIT
+copyright and permission notice is preserved in LICENSE-MIT. This transition
+does not revoke existing MIT grants or assert a new patent grant on behalf
+of historical contributors.
+
+Archify originated from Cocoon-AI/architecture-diagram-generator:
+https://github.com/Cocoon-AI/architecture-diagram-generator
+
+Third-party components retain their own licenses; see THIRD_PARTY_NOTICES.md
+and the license files beside those components. Names and logos do not imply
+official endorsement, and the software license grants no general trademark
+permission.
+
+These software licenses cover Archify's embedded runtime and templates, not
+ownership of a user's authored content, business data, or source repository.
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+*/
+function polylinePath(points) {
+  return points.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+}
+
+function roundedPath(points, radius) {
+  if (points.length < 3 || radius <= 0) {
+    return polylinePath(points);
+  }
+
+  const commands = [`M ${points[0][0]} ${points[0][1]}`];
+  walkRoundedPath(points, radius, (end, control) => {
+    commands.push(control ? `Q ${control[0]} ${control[1]} ${end[0]} ${end[1]}` : `L ${end[0]} ${end[1]}`);
+  });
+  return commands.join(' ');
+}
+
+function walkRoundedPath(points, radius, append) {
+  for (let i = 1; i < points.length - 1; i += 1) {
+    const [px, py] = points[i - 1];
+    const [cx, cy] = points[i];
+    const [nx, ny] = points[i + 1];
+    const prevLen = Math.hypot(cx - px, cy - py);
+    const nextLen = Math.hypot(nx - cx, ny - cy);
+    const r = Math.min(radius, prevLen / 2, nextLen / 2);
+    if (r < 1) {
+      append(points[i], undefined, i - 1);
+      continue;
+    }
+    const before = [cx - ((cx - px) / prevLen) * r, cy - ((cy - py) / prevLen) * r];
+    const after = [cx + ((nx - cx) / nextLen) * r, cy + ((ny - cy) / nextLen) * r];
+    append(before, undefined, i - 1);
+    append(after, points[i], i - 1, i);
+  }
+  if (points.length > 1) append(points.at(-1), undefined, points.length - 2);
+}
+
+
+const $=id=>document.getElementById(id);
+const {nodes,edges,title,auto}=JSON.parse($('payload').textContent);
+$('mode').textContent=auto?'Updates with tasks':'Snapshot';
+const folded=new Set(), groups=new Map();
+const byId=new Map(nodes.map(n=>[n.id,n])), positions=new Map(), buttons=new Map(), paths=[];
+const states={
+  backlog:['Backlog','#646779','#eceef3'], ready:['Ready','#146a9a','#e5f4fc'],
+  in_progress:['In progress','#5942bd','#ede9fe'], implemented:['To review','#96620e','#fff2d3'],
+  accepted:['Accepted','#087359','#dff6ed'], canceled:['Canceled','#727786','#f1f2f6'],
+  blocked:['Blocked','#a24326','#ffede4'], pending:['Needs sync','#a54556','#fce8ee']
+};
+const state=n=>n.pending?'pending':n.waiting.length && n.status!=='canceled'?'blocked':n.status;
+let W,H,DX,DY,vertical;
+let scale=1,tx=0,ty=0,width=0,height=0,selection=null,visible=[];
+const panel=document.querySelector('aside'), view=$('view'), scene=$('scene'), lines=$('lines');
+const narrow=()=>innerWidth<=960;
+function add(parent,tag,text,cls){
+  const el=document.createElement(tag);
+  if(cls) el.className=cls;
+  if(text!=null) el.textContent=text;
+  parent.append(el);
+  return el;
+}
+function badge(parent,n){
+  const [text,fg,bg]=states[state(n)], tag=add(parent,'span',text,'badge');
+  tag.style.setProperty('--fg',fg);tag.style.setProperty('--bg',bg);
+}
+document.title=title+' · Task graph'; $('heading').textContent=title;
+const active=nodes.filter(n=>n.status!=='canceled'), done=active.filter(n=>state(n)==='accepted').length;
+$('done').textContent=done+' / '+active.length;
+$('progress').style.width=(100*done/(active.length||1))+'%';
+for(const key of ['status','owner','feature','milestone']){
+  const values=nodes.map(n=>key==='status'?state(n):n[key]).filter(Boolean);
+  for(const v of [...new Set(values)].sort()) $(key).add(new Option(key==='status'?states[v][0]:v,v));
+  $(key).onchange=render;
+}
+function paint(){
+  scene.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';
+  $('percent').textContent=Math.round(100*scale)+'%';
+}
+function fit(){
+  const w=view.clientWidth, h=view.clientHeight-(innerWidth<=640?100:70);
+  scale=Math.min(1.22,(w-(vertical?26:56))/Math.max(1,width),Math.max(100,h-45)/Math.max(1,height));
+  scale=Math.max(.06,scale);
+  tx=(w-width*scale)/2;ty=(h-height*scale)/2+10;paint();
+}
+function zoom(next,x=view.clientWidth/2,y=view.clientHeight/2){
+  next=Math.max(.05,Math.min(3,next));
+  tx=x-(x-tx)*next/scale;ty=y-(y-ty)*next/scale;scale=next;paint();
+}
+function center(id){
+  const p=positions.get(id);
+  if(!p)return;
+  scale=Math.max(1,scale);tx=view.clientWidth/2-(p.x+W/2)*scale;
+  ty=(view.clientHeight-58)/2-(p.y+H/2)*scale;paint();
+}
+function svg(tag,attrs,parent=lines){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+  parent.append(el);return el;
+}
+function drawEdges(shown){
+  paths.length=0;lines.replaceChildren();
+  const colors={requires:'#929bb2',sequence:'#9075d5',relates_to:'#8294ae',on:'#6350d6'};
+  for(const [id,color] of Object.entries(colors)){
+    const m=svg('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto'});
+    svg('path',{d:'M0 0L10 5L0 10Z',fill:color},m);
+  }
+  let bypass=0;
+  const seen=new Set();
+  for(const edge of edges){
+    let {from,to,type}=edge;
+    if(!shown.has(from)||!shown.has(to))continue;
+    from=shown.get(from);to=shown.get(to);
+    if(from===to)continue;
+    if(type==='requires')[from,to]=[to,from]; // Display in delivery order.
+    if(type==='relates_to'&&from>to)[from,to]=[to,from];
+    const pair=from+'-'+to+'-'+type;
+    if(seen.has(pair))continue;
+    seen.add(pair);
+    // Route along the flow axis. Portrait mode swaps both axes.
+    const point=id=>{const p=positions.get(id);return vertical?{x:p.y,y:p.x}:p};
+    const a=point(from),b=point(to);
+    const [w,h,pitch,span]=vertical?[H,W,DY,width]:[W,H,DX,height];
+    let pts;
+    const d=b.x>a.x?1:-1;
+    const y=a.y+h/2,z=b.y+h/2;
+    if(a.x===b.x){
+      if(Math.abs(z-y)=== (vertical?DX:DY)){
+        const side=z>y?1:-1;
+        const anchor=a.x+w/2+(type==='requires'?0:type==='sequence'?-10:10);
+        pts=[[anchor,y+side*h/2],[anchor,z-side*(h/2+2)]];
+      }else{
+      const x=a.x+w;
+      const offset=(vertical?17:23);
+      pts=[[x,y],[x+offset,y],[x+offset,z],[x+2,z]];
+      }
+    }else{
+      const x=d>0?a.x+w:a.x,t=d>0?b.x-2:b.x+w+2;
+      if(Math.abs(b.x-a.x)===pitch){
+        const mid=(x+t)/2;
+        const shift=type==='requires'?0:type==='sequence'?-15:15;
+        pts=[[x,y+shift],[mid+shift,y+shift],[mid+shift,z+shift],[t,z+shift]];
+      }else{
+        const over=Math.min(y,z)<span/2, route=over?-12-4*(bypass++%4):span+12+4*(bypass++%4);
+        pts=[[x,y],[x+d*25,y],[x+d*25,route],[t-d*25,route],[t-d*25,z],[t,z]];
+      }
+    }
+    if(vertical)pts=pts.map(([x,y])=>[y,x]);
+    const line=svg('path',{d:roundedPath(pts,14),fill:'none',stroke:colors[type],'stroke-linecap':'round',
+      'stroke-dasharray':type==='requires'?'none':type==='sequence'?'7 5':'1.5 5'});
+    paths.push({from,to,type,line,color:colors[type]});
+  }
+}
+function highlight(){
+  for(const [id,button] of buttons)button.classList.toggle('active',id===selection);
+  for(const {from,to,type,line,color} of paths){
+    const on=selection===from||selection===to;
+    line.setAttribute('stroke',on?'#6350d6':color);
+    line.setAttribute('stroke-width',on?2.5:1.7);
+    if(type!=='relates_to')line.setAttribute('marker-end','url(#'+(on?'on':type)+')');
+    if(on)lines.append(line);
+  }
+}
+function openTask(id){
+  folded.delete(byId.get(id).feature);
+  if(!visible.some(n=>n.id===id))reset();
+  else if(!positions.has(id))render();
+  select(id,true);
+}
+function select(id,focus=false){
+  const n=byId.get(id);
+  const wasHidden=panel.hidden;
+  selection=id;highlight();
+  panel.hidden=!n;
+  if(!n){if(!wasHidden&&!narrow())fit();return;}
+  const info=$('detail');info.replaceChildren();$('id').textContent=id;
+  $('tag').replaceChildren();badge($('tag'),n);
+  add(info,'h2',n.title);
+  if(n.pending||n.waiting.length){
+    const reasons=[];
+    if(n.pending)reasons.push(n.pending+(n.pending===1?' pending change':' pending changes'));
+    if(n.waiting.length)reasons.push('Waiting on '+n.waiting.join(', '));
+    add(info,'p',reasons.join(' · '),'warn');
+  }
+  if(n.description)add(info,'p',n.description);
+  const dl=add(info,'dl');
+  for(const [label,value] of [['Status',states[n.status][0]],['Role',n.owner||'Unassigned'],['Feature',n.feature],['Milestone',n.milestone]]){
+    if(value){add(dl,'dt',label);add(dl,'dd',value);}
+  }
+  for(const [key,label] of [['scope','Scope'],['acceptance','Acceptance criteria'],['result','Current result']]){
+    if(n[key]){add(info,'h3',label);add(info,'p',n[key]);}
+  }
+  const rel=new Map();
+  for(const edge of edges){
+    if(edge.from!==id&&edge.to!==id)continue;
+    const from=edge.from===id;
+    const label=edge.type==='requires'?(from?'Prerequisites':'Depends on this task'):edge.type==='sequence'?(from?'Suggested next':'Suggested first'):'Related tasks';
+    if(!rel.has(label))rel.set(label,[]);
+    rel.get(label).push(from?edge.to:edge.from);
+  }
+  for(const [label,ids] of rel){
+    add(info,'h3',label+' · '+ids.length);
+    for(const other of ids){
+      const b=add(info,'button',null,'link');add(b,'span',other,'code');add(b,'span',byId.get(other).title);
+      b.onclick=()=>openTask(other);
+    }
+  }
+  panel.scrollTop=0;
+  if(wasHidden&&!narrow())fit();
+  if(focus)center(id);
+}
+function toggleFeature(id){
+  if(folded.has(id))folded.delete(id);else folded.add(id);
+  render();
+}
+function groupView(){
+  groups.clear();
+  const shown=new Map(), cards=[];
+  for(const n of visible){
+    const f=n.feature;
+    if(f){
+      if(!groups.has(f))groups.set(f,[]);
+      groups.get(f).push(n);
+    }
+    const collapse=f&&folded.has(f);
+    shown.set(n.id,collapse?f:n.id);
+    if(!collapse)cards.push(n);
+  }
+  const bar=$('groups'),scroll=bar.scrollLeft;
+  bar.replaceChildren();bar.hidden=!groups.size;
+  const all=[...groups.keys()].every(id=>folded.has(id));
+  add(bar,'button',all?'Expand all':'Collapse by feature','all').onclick=()=>{
+    for(const id of groups.keys())all?folded.delete(id):folded.add(id);
+    render();
+  };
+  for(const [id,items] of groups){
+    const closed=folded.has(id);
+    const btn=add(bar,'button',(closed?'＋ ':'− ')+id+' · '+items.length);
+    btn.setAttribute('aria-expanded',String(!closed));
+    btn.title=(closed?'Expand':'Collapse')+' '+id;
+    btn.onclick=()=>toggleFeature(id);
+    if(closed)cards.push({id,items,rank:Math.min(...items.map(t=>t.rank))});
+  }
+  bar.scrollLeft=scroll;
+  return {shown,cards};
+}
+function showGroup(b,n){
+  b.classList.add('group');
+  const valid=n.items.filter(t=>t.status!=='canceled');
+  const complete=valid.filter(t=>state(t)==='accepted').length;
+  const waiting=valid.filter(t=>['pending','blocked'].includes(state(t))).length;
+  const top=add(b,'span',null,'row');
+  add(top,'span',n.id,'code');add(top,'span','＋ Expand','toggle');
+  add(b,'span',n.items.length+(n.items.length===1?' task':' tasks'),'name');
+  const bar=add(b,'span',null,'progress');
+  add(bar,'span').style.width=(100*complete/(valid.length||1))+'%';
+  add(b,'small',complete+'/'+valid.length+' accepted'+(waiting?' · '+waiting+' blocked':''));
+  b.title=n.items.map(t=>t.id+' '+t.title).join('\n');
+  b.onclick=()=>toggleFeature(n.id);
+}
+function render(){
+  vertical=innerWidth<=640;
+  [W,H,DX,DY]=vertical?[144,132,158,186]:[214,120,284,166];
+  const q=$('q').value.trim().toLowerCase();
+  visible=nodes.filter(n=>[n.id,n.title,n.feature,n.owner,n.milestone].join(' ').toLowerCase().includes(q)
+    && (!$('status').value||state(n)===$('status').value)
+    && ['owner','feature','milestone'].every(k=>!$(k).value||$(k).value===n[k]));
+  $('count').textContent=visible.length+' / '+nodes.length+(nodes.length===1?' task':' tasks');
+  $('empty').textContent=nodes.length?'No matches. Try resetting the filters.':'No tasks yet';$('empty').hidden=visible.length>0;
+  for(const b of buttons.values())b.remove();
+  buttons.clear();positions.clear();
+  const {shown,cards}=groupView();
+  const ranks=new Map();
+  for(const n of cards){
+    if(!ranks.has(n.rank))ranks.set(n.rank,[]);
+    ranks.get(n.rank).push(n);
+  }
+  let cols=[...ranks.keys()].sort((a,b)=>a-b).map(k=>ranks.get(k));
+  // A flat list of independent tasks is easier to read in a grid.
+  if(cols.length===1&&cards.length>3){
+    const rows=Math.ceil(Math.sqrt(cards.length*.85));
+    cols=[];for(let i=0;i<cards.length;i+=rows)cols.push(cards.slice(i,i+rows));
+  }
+  width=Math.max(0,(cols.length-1)*DX+W);
+  height=Math.max(0,...cols.map(col=>(col.length-1)*DY+H));
+  if(vertical){
+    width=Math.max(0,...cols.map(col=>(col.length-1)*DX+W));
+    height=Math.max(0,(cols.length-1)*DY+H);
+  }
+  cols.forEach((col,i)=>col.forEach((n,j)=>{
+    const x=vertical?(width-W-DX*(col.length-1))/2+DX*j:DX*i;
+    const y=vertical?DY*i:(height-H-DY*(col.length-1))/2+DY*j;
+    positions.set(n.id,{x,y});
+    const b=add(scene,'button',null,'node');buttons.set(n.id,b);
+    b.style.cssText='left:'+x+'px;top:'+y+'px;width:'+W+'px;height:'+H+'px';
+    if(n.items){showGroup(b,n);return;}
+    const top=add(b,'span',null,'row');add(top,'span',n.id,'code');badge(top,n);
+    add(b,'span',n.title,'name');b.title=n.title;
+    const bottom=add(b,'span',null,'row');
+    add(bottom,'span',n.owner||'Unassigned','role');add(bottom,'span',n.feature||'','feature');
+    b.onclick=()=>select(n.id);
+  }));
+  drawEdges(shown);
+  const chosen=cards.find(n=>n.id===selection)||cards.find(n=>n.status==='in_progress')||cards.find(n=>!n.items);
+  select(narrow()||!chosen?null:chosen.id);
+  fit();
+}
+function reset(){
+  folded.clear();
+  for(const key of ['q','owner','feature','milestone','status'])$(key).value='';
+  render();
+}
+$('q').oninput=render;$('reset').onclick=reset;$('close').onclick=()=>select(null);
+$('plus').onclick=()=>zoom(scale*1.25);$('minus').onclick=()=>zoom(scale/1.25);
+$('fit').onclick=fit;$('percent').onclick=()=>zoom(1);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')select(null)});
+let drag=null;
+view.onpointerdown=e=>{
+  if(e.button||e.target.closest('button'))return;
+  view.setPointerCapture(e.pointerId);drag=[e.clientX-tx,e.clientY-ty];
+};
+view.onpointermove=e=>{if(drag){tx=e.clientX-drag[0];ty=e.clientY-drag[1];paint();}};
+view.onlostpointercapture=()=>{drag=null};
+view.addEventListener('wheel',e=>{
+  e.preventDefault();const r=view.getBoundingClientRect();
+  zoom(scale*Math.exp(-.0016*e.deltaY),e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
+window.addEventListener('resize',()=>vertical!==(innerWidth<=640)?render():fit());
+render();
+</script></body></html>

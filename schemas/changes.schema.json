@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Development Changes",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "date", "title", "owner", "changes"],
+    "properties": {
+      "id": { "type": "string", "pattern": "^C[0-9]+$", "description": "Change ID unique across the project." },
+      "date": { "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+      "title": { "$ref": "#/$defs/text" },
+      "owner": { "$ref": "#/$defs/text", "description": "Person or role responsible for keeping affected records in sync." },
+      "reason": { "$ref": "#/$defs/text" },
+      "changes": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "target", "before", "after"],
+          "properties": {
+            "scope": { "$ref": "#/$defs/text", "description": "What changed, such as a requirement, task, API, acceptance criterion, dependency, or assignment." },
+            "target": { "$ref": "#/$defs/text", "description": "An identifier such as F001, T001, F001/AC3, or an API name." },
+            "before": { "$ref": "#/$defs/text" },
+            "after": { "$ref": "#/$defs/text" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

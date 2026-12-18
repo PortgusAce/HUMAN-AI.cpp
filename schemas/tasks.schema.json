@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Development Tasks",
+  "type": "object",
+  "required": ["nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "status", "owner"],
+        "allOf": [
+          {
+            "if": { "properties": { "status": { "enum": ["ready", "in_progress", "implemented", "accepted"] } } },
+            "then": { "required": ["acceptance"] }
+          },
+          {
+            "if": { "properties": { "status": { "enum": ["implemented", "accepted"] } } },
+            "then": { "required": ["result"] }
+          }
+        ],
+        "properties": {
+          "id": { "$ref": "#/$defs/taskId" },
+          "title": { "$ref": "#/$defs/text" },
+          "description": {
+            "$ref": "#/$defs/text",
+            "description": "Context, agreed constraints, or references needed to pick up the task. Omit when the title suffices."
+          },
+          "status": { "enum": ["backlog", "ready", "in_progress", "implemented", "accepted", "canceled"] },
+          "owner": {
+            "description": "Role responsible for the task, such as backend. Use null if unassigned.",
+            "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+          },
+          "session_id": {
+            "description": "ID of the session that currently holds the claim. Set it on claim. Omit or use null when unclaimed, released, or when no reliable ID is available. A missing ID alone does not mean the task is available.",
+            "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }]
+          },
+          "milestone": {
+            "description": "Shared milestone name, such as M1 Offline export. Omit for ungrouped tasks.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "feature": {
+            "type": "string",
+            "pattern": "^F[0-9]+$",
+            "description": "Feature ID in the Spec, such as F001. Optional for standalone maintenance tasks."
+          },
+          "pending_changes": {
+            "description": "IDs of changes this task still needs to address. Clear each ID after review. Keep the history in Changes.",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^C[0-9]+$" },
+            "uniqueItems": true
+          },
+          "handoff": { "$ref": "#/$defs/text", "description": "Progress and next steps for the next session when releasing a task. Clear on delivery." },
+          "scope": { "$ref": "#/$defs/text", "description": "What this task covers and where responsibility ends." },
+          "acceptance": {
+            "$ref": "#/$defs/text",
+            "description": "Verifiable acceptance criteria or references to the Spec. Flag any parts that require the user's judgment."
+          },
+          "result": {
+            "$ref": "#/$defs/text",
+            "description": "Current deliverable, valid verification evidence, and outstanding questions. Replace on each delivery or acceptance. Clear when returning to the backlog."
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "type"],
+        "properties": {
+          "from": { "$ref": "#/$defs/taskId" },
+          "to": { "$ref": "#/$defs/taskId" },
+          "type": {
+            "description": "With requires, from depends on to. With sequence, the suggested order is from then to. relates_to indicates an association only.",
+            "enum": ["requires", "sequence", "relates_to"]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "taskId": { "type": "string", "pattern": "^T[0-9]+$" },
+    "id": { "type": "string", "pattern": "^\\S+$" },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

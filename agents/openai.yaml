@@ -1,0 +1,3 @@
+interface:
+  display_name: "HUMAN-AI.cpp"
+  short_description: "Plan features and keep work in sync across AI sessions"

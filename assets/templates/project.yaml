@@ -1,0 +1,51 @@
+# Index the actual layout. Expand only branches that need explanation. A dot (.) describes the current directory.
+# Follow any layout the user or project docs specify. Keep only entries the project uses.
+# The template requires no empty files or directories. Follow project policy for tracking private data,
+# local settings, and generated files in version control.
+./:
+  .: Project entry points, collaboration files, and root configuration.
+  README.md: Project overview and how to run it.
+  AGENTS.md: Project collaboration conventions.
+  project.yaml: This index of key paths and their purposes.
+  docs/:
+    .: Shared documentation. Keep research, designs, and decision rationale with the relevant topic.
+    spec.md: Current features, architecture diagram, user stories, tech stack, and tools.
+    # spec/: Feature descriptions by module, linked from spec.md when the Spec spans multiple files.
+    tasks.json: Current task graph with assignments, dependencies, progress, and latest results.
+    # tasks.html: Optional read-only view that refreshes whenever a script writes to the task graph.
+    GLOSSARY.md: Project-specific terms and aliases.
+    api.md: Shared API contracts. If definitions already exist, index their actual paths instead.
+    changes/: Internal history of requirement and task changes. Append entries by C ID to one YAML list per topic.
+    ideas.md: Project ideas still under consideration.
+  reference/: Reference projects, documents, screenshots, and examples. A link and a note on its purpose may suffice.
+  prototypes/:
+    .: Prototypes for discussing and testing designs. Keep only relevant branches.
+    frontend/: Screens, interaction prototypes, and design tool exports.
+    backend/: Architecture diagrams, data flows, pseudocode, and flowchart data from low-code tools.
+  src/:
+    .: Application source code. Keep module-specific resources with the module.
+    frontend/: UI, interactions, and client state.
+    backend/: APIs, business logic, and data access.
+    shared/: Data definitions and contracts shared by the frontend and backend.
+  tests/:
+    .: Cross-module and regression tests.
+    fixtures/: Reusable test data.
+  assets/: Source images, fonts, audio, and other media shared across modules.
+  prompts/: Prompts and conversation templates maintained separately.
+  workflows/: Automation workflows and node definitions the application runs.
+  scripts/: Build, validation, and maintenance scripts.
+  config/: Shared configuration and examples of local settings.
+  migrations/: Schema upgrades and scripts for migrating existing data.
+  infra/: Deployment configuration, container definitions, and environment setup.
+  data/:
+    .: Persistent application data.
+    seed/: Sample data for initialization or demos.
+    local/: Local databases, user uploads, and personal data.
+  runtime/:
+    .: Logs, caches, and temporary files produced at runtime.
+    logs/: Runtime records for troubleshooting.
+    cache/: Cached data that can be regenerated.
+    tmp/: Intermediate files for a single run.
+  dist/: Build artifacts generated from source.
+  outputs/: Exported reports, task graph snapshots, and delivery packages.
+  archive/: Retired prototypes, proposals, and materials worth keeping. Stop indexing at this level. See docs/changes/ for requirement and task history.
