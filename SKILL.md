@@ -37,6 +37,7 @@ Read the relevant phase as needed. Any session can participate in any phase. Bef
 
 Follow user instructions and existing project conventions first. Use these paths and templates as defaults.
 
+- Write project content in the user's language. In structured documents (Spec, API contracts, glossary), keep fixed English labels first. Append a translation after ` · ` when helpful. Write categories, feature names, terms, and prose directly in the user's language. Preserve F, AC, T, and C IDs, JSON/YAML keys, and schema-defined values. Localize descriptive values freely.
 - For ongoing projects, index actual paths and their purposes under `./` in [project.yaml](assets/templates/project.yaml). Skip empty placeholders. Add only project-specific terms to the [glossary](assets/templates/GLOSSARY.md).
 - Write [Spec](assets/templates/spec.md) in structured Markdown with an overview, architecture diagram, user stories, and tech stack. Categories are optional. Keep feature IDs (F) unique across the project and acceptance criteria IDs (AC) unique within each feature. Keep both stable. When splitting by module, leave an overview and links in `docs/spec.md` and each feature's full text in just one file under `docs/spec/`.
 - Link to existing API definitions. Add [docs/api.md](assets/templates/api.md) only when integration needs a shared reference.

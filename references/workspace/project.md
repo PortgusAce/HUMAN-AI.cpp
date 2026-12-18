@@ -26,7 +26,8 @@ uv run scripts/project.py spec ROOT --feature F002
 The command reads [Markdown](../../assets/templates/spec.md) directly. By default it lists feature IDs, titles, categories, and source paths as a JSON array. `--category` filters by category name. `--feature` returns one feature object with the Markdown body in `description` and criteria keyed by AC ID in `acceptance`. No separate index is needed.
 
 - `### Character interaction` is an optional category. `#### F001 Text chat` starts a feature. Keep feature IDs unique across the project. When splitting the Spec into modules, link to the content from the main file without repeating feature headings.
-- Inside each feature, use `##### Acceptance criteria` and `- **AC1** …`. Each criterion ID must be unique within its feature. Code blocks retain their original text.
+- Keep the fixed English headings in the Spec. A localized label may follow ` · `. Categories, feature titles, and prose can use any language. The parser preserves their full text, including middle dots.
+- Inside each feature, use `##### Acceptance Criteria` and `- **AC1** …`. The parser matches the English heading before the first `·`, ignoring case. It leaves other subheadings in the feature description. Keep criterion IDs unique within the feature. Code blocks retain their original text.
 - `project.yaml` is optional. The command reads `docs/spec.md` and modules under `docs/spec/` by default. Use `--spec` for a different entry file or directory.
 
 ## Read-only checks

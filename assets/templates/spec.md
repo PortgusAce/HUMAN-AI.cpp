@@ -1,5 +1,8 @@
 # [Project name] Spec
 
+<!-- Keep the English section headings. Optionally append " · [translation]".
+Write category names, feature titles, stories, and criteria in the user's language. Keep F and AC IDs unchanged. -->
+
 ## Overview
 
 [Who uses this, and when? What do they do from start to finish? What outcome do they get?]
@@ -26,14 +29,14 @@ As a [user], I want to [action] so that [outcome].
 
 <!-- Link to relevant references or prototypes and specify what to adopt, e.g. “Use the hang-up interaction from the call screen. Colors are still undecided.” -->
 
-##### Acceptance criteria
+##### Acceptance Criteria
 
 - **AC1** [Give a concrete scenario and an observable result that satisfies the requirement.]
 
 <!-- Categories are optional. Feature IDs must be unique across the project and AC IDs within each feature. Keep IDs stable when reordering or regrouping.
 If the Spec spans several modules, link to them here. Put each feature heading only in its module document. -->
 
-## Tech stack and tools
+## Tech Stack
 
 [List technologies and tools by purpose. Note constraints and open choices that affect delivery.]
 

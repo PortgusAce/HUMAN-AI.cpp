@@ -1,6 +1,8 @@
 # [Project name] API contracts
 
-<!-- Group by module or use case. Link to existing OpenAPI definitions, protocol files, or generated docs and fill in only the gaps. -->
+<!-- Keep fixed English labels such as Request, Success, and Failure. Optionally append " · [translation]".
+Use the user's language for prose and preserve actual API identifiers.
+Group by module or use case. Link to existing OpenAPI definitions, protocol files, or generated docs and fill in only the gaps. -->
 
 ## [Endpoint or event name]
 

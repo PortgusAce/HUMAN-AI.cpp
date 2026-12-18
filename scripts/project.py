@@ -92,7 +92,7 @@ def read_features(root, files):
                 if not found:
                     if depth == 3:
                         category = heading
-                    elif feature and heading.casefold() in {"acceptance criteria", "验收标准"}:
+                    elif feature and heading.partition("·")[0].strip().casefold() == "acceptance criteria":
                         lines[token.map[0]] = ""
                     continue
                 key, title = found.groups()

@@ -35,6 +35,8 @@ I built this for solo developers. Some parts may not fit a team. Then again, you
 - A way to organize project files and keep the spec, tasks, APIs, project vocabulary, ideas, discussions and change history up to date.
 - A task graph that multiple chats can share to track responsibilities, dependencies and progress.
 
+When installing HUMAN-AI.cpp, name the skill folder `ha-cpp` to match its invocation name, `$ha-cpp`.
+
 ## A few ideas I borrowed for vibe coding
 
 ### Grill
@@ -80,3 +82,9 @@ And if I just want rounder corners on a button? Change them, take a look and mov
 Of course. The [templates](assets/templates) are defaults for projects that don't already have their own conventions. Tell AI where you like to keep things and have it record the layout in [project.yaml](assets/templates/project.yaml). Skip any folders you don't need.
 
 Write the [spec](assets/templates/spec.md) in whatever way works for your project. Keep the feature and acceptance IDs so tasks can refer to them. When editing the templates, keep [Tasks](schemas/tasks.schema.json) and [Changes](schemas/changes.schema.json) consistent with their schemas.
+
+## Can I write project docs in my own language?
+
+Yes. Use your language for feature names, categories, glossary entries, descriptions, and acceptance criteria. Keep fixed headings and labels in English, with an optional translation after a middle dot, as in `Acceptance Criteria · Critères d’acceptation`. The parser reads only the English part of that heading. There's no need to translate the rest of the document twice.
+
+Keep IDs like `F001`, `AC1`, `T001`, and `C001` stable. In JSON and YAML, keep field names and fixed values like `in_progress` unchanged. Write descriptive values in your language.
