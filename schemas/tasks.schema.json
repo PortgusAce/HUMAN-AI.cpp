@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Development Tasks",
+  "title": "HUMAN-AI.cpp Tasks",
   "type": "object",
   "required": ["nodes", "edges"],
   "additionalProperties": false,

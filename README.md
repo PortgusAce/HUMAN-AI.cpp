@@ -1,8 +1,26 @@
 # HUMAN-AI.cpp
 
-**A lightweight human–AI collaboration protocol for programmers.** (HUMAN-AI.cpp)
+**A lightweight human–AI collaboration protocol for programmers.**
 
 *I deleted all my agent skills. Then I wrote this one.*
+
+## Installation
+
+With [Node.js](https://nodejs.org/) installed, run this from your project root to install HUMAN-AI.cpp for that project.
+
+```sh
+npx skills add PortgusAce/HUMAN-AI.cpp
+```
+
+To use it across all your Codex projects, choose the global install instead.
+
+```sh
+npx skills add PortgusAce/HUMAN-AI.cpp -g -a codex
+```
+
+In Codex, mention `$ha-cpp` to use the skill explicitly. The bundled Python tools use [uv](https://docs.astral.sh/uv/) when needed.
+
+## Why one skill?
 
 AI can already do a lot of what we try to teach it through skills. So I started wondering, what if we spent more of that effort on how we work together?
 
@@ -34,8 +52,6 @@ I built this for solo developers. Some parts may not fit a team. Then again, you
 - A flexible [workflow](SKILL.md) with five phases — Discuss, Plan, Implement, Review and Diagnose.
 - A way to organize project files and keep the spec, tasks, APIs, project vocabulary, ideas, discussions and change history up to date.
 - A task graph that multiple chats can share to track responsibilities, dependencies and progress.
-
-When installing HUMAN-AI.cpp, name the skill folder `ha-cpp` to match its invocation name, `$ha-cpp`.
 
 ## A few ideas I borrowed for vibe coding
 
